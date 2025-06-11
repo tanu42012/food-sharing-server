@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const app=express();
 const port=process.env.PORT || 3000;
 
@@ -49,6 +49,39 @@ async function run() {
         console.log(newFood);
         const result= await foodCollection.insertOne(newFood);
         res.send(result);
+
+    })
+
+    app.put("/add-food/:id",async (req,res) => {
+      const id =req.params.id;
+      const {foodImage,foodName,location,quantity,date,notes
+
+
+      }=req.body;
+      const query={_id: new ObjectId(id)};
+      const updateData={
+        $set:{
+          foodImage,foodName,location,quantity,date,notes
+          
+
+          
+
+        }
+      }
+      const result=await foodCollection.updateOne(query,updateData
+      )
+      res.send(result);
+
+      
+      
+    })
+
+    app.delete('/add-food/:id',async(req,res)=>{
+      const id=req.params.id;
+      const query={_id: new ObjectId(id) }
+      const result= await foodCollection.deleteOne(query);
+      res.send(result);
+      
 
     })
 
