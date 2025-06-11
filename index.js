@@ -43,6 +43,13 @@ async function run() {
         res.send(result);
 
     })
+    app.get('/add-food/:id', async(req,res)=>{
+      const id=req.params.id;
+      const query={_id: new ObjectId(id)}
+      const result=await foodCollection.findOne(query);
+      res.send(result);
+    })
+  
 
     app.post('/add-food',async(req,res)=>{
         const newFood=req.body;
@@ -81,7 +88,7 @@ async function run() {
       const query={_id: new ObjectId(id) }
       const result= await foodCollection.deleteOne(query);
       res.send(result);
-      
+
 
     })
 
