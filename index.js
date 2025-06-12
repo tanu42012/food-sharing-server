@@ -126,4 +126,4 @@ app.get('/',(req,res)=>{
 
 app.listen(port,()=>{
     console.log(`food server is running on port ${port}`)
-})
+});
