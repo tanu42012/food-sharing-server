@@ -38,7 +38,19 @@ async function run() {
     const foodCollection=client.db('foodDB').collection('food');
 
     app.get('/add-food',async(req,res)=>{
-        const cursor=foodCollection.find();
+      const {searchParams}=req.query;
+      console.log(searchParams);
+      let query={};
+      if(searchParams){
+        query={
+          foodName
+          :{$regex: searchParams, $options:"i"}};
+
+
+      }
+      
+
+        const cursor=foodCollection.find(query);
         const result=await cursor.toArray();
         res.send(result);
 
