@@ -36,6 +36,8 @@ async function run() {
     await client.connect();
 
     const foodCollection=client.db('foodDB').collection('food');
+    const foodRequestCollection=client.db('foodDB').collection('foodRequest');
+
 
     app.get('/add-food',async(req,res)=>{
       const {searchParams}=req.query;
@@ -70,6 +72,34 @@ async function run() {
         res.send(result);
 
     })
+
+  const { ObjectId } = require("mongodb");
+
+app.post('/request-food', async (req, res) => {
+  const requestData = req.body;
+
+  // convert _id into ObjectId if it exists
+  if (requestData._id) {
+    requestData._id = new ObjectId(requestData._id);
+  }
+
+  const result = await foodRequestCollection.insertOne(requestData);
+  res.status(200).json(result);
+});
+app.get('/request-food', async (req, res) => {
+  try {
+      const result = await foodRequestCollection.find().toArray();
+      res.status(200).json(result);
+  } catch (error) {
+      console.error('Error fetching requests:', error);
+      res.status(500).json({ message: 'Server error', error: error.toString() });
+  }
+});
+
+ 
+
+
+
 
     app.put("/add-food/:id",async (req,res) => {
       const id =req.params.id;
