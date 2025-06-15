@@ -1,13 +1,25 @@
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
+const jwt=require('jsonwebtoken');
+const cookieParser=require('cookie-parser');
 
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const app=express();
 const port=process.env.PORT || 3000;
 
-app.use(cors());
+// middleware
+
+app.use(cors(
+  {
+  origin:["http://localhost:5173"],
+  credentials:true
+}
+ 
+  
+));
 app.use(express.json());
+app.use(cookieParser());
 console.log(process.env.DB_USER);
 console.log(process.env.DB_PASS);
 
@@ -17,7 +29,35 @@ console.log(process.env.DB_PASS);
 
 
 
+
 // const uri = `mongodb+srv://food_website:nznK5Hie33mL6bWv@cluster0.jpgqqnp.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
+
+const logger=(req,res,next)=>{
+  console.log('inside the logger middleware');
+  next();
+
+
+}
+const verifyToken=(req,res,next)=>{
+  const token=req?.cookies?.token;
+  console.log('cookie in the middleware', token)
+
+  if(!token){
+    return res.status(401).send({message:'unauthorized access'})
+  }
+  // verify
+  jwt.verify(token,process.env.JWT_ACCESS_SECRET,(err,decoded)=>{
+    if(err){
+      return res.status(401).send({message:'unauthorized access'})
+    }
+    req.decoded=decoded;
+    // console.log(decoded);
+    next();
+  })
+
+
+  
+}
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.jpgqqnp.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
@@ -38,25 +78,80 @@ async function run() {
     const foodCollection=client.db('foodDB').collection('food');
     const foodRequestCollection=client.db('foodDB').collection('foodRequest');
 
+    // jwt token related api
+    app.post('/jwt',async(req,res)=>{
+      const userData=req.body;
+      
+      const token=jwt.sign(userData,process.env.JWT_ACCESS_SECRET,{expiresIn:'1d'});
 
-    app.get('/add-food',async(req,res)=>{
-      const {searchParams}=req.query;
-      console.log(searchParams);
-      let query={};
-      if(searchParams){
-        query={
-          foodName
-          :{$regex: searchParams, $options:"i"}};
+      // set token in the cookies
+      res.cookie('token',token,{
+        httpOnly:true,
+        secure: false
+      })
 
 
-      }
+
+      res.send({success:true});
+        
       
 
-        const cursor=foodCollection.find(query);
-        const result=await cursor.toArray();
-        res.send(result);
-
     })
+
+
+
+    // app.get('/add-food',async(req,res)=>{
+    //   const {searchParams}=req.query;
+    //   console.log(searchParams);
+    //   let query={};
+    //   if(searchParams){
+    //     query={
+    //       foodName
+    //       :{$regex: searchParams, $options:"i"}};
+
+
+    //   }
+      
+
+    //     const cursor=foodCollection.find(query);
+    //     const result=await cursor.toArray();
+    //     res.send(result);
+
+    // })
+    app.get('/add-food', async (req, res) => {
+      try {
+        const { searchParams } = req.query;
+        console.log('Search Params:', searchParams);
+    
+        // Step 1: Get all requested food names
+        const requestedFoods = await foodRequestCollection.find().toArray();
+        const requestedFoodNames = requestedFoods.map(food => food.foodName);
+    
+        // Step 2: Build query to exclude requested foods
+        let query = {
+          foodName: { $nin: requestedFoodNames }
+        };
+    
+        // Step 3: Add search filtering if present
+        if (searchParams) {
+          query.foodName = {
+            $nin: requestedFoodNames,
+            $regex: searchParams,
+            $options: 'i'
+          };
+        }
+    
+        // Step 4: Query unrequested foods
+        const cursor = foodCollection.find(query);
+        const result = await cursor.toArray();
+    
+        res.status(200).send(result);
+      } catch (error) {
+        console.error('Error fetching unrequested foods:', error);
+        res.status(500).json({ message: 'Server error', error: error.toString() });
+      }
+    })
+
     app.get('/add-food/:id', async(req,res)=>{
       const id=req.params.id;
       const query={_id: new ObjectId(id)};
@@ -95,6 +190,24 @@ app.get('/request-food', async (req, res) => {
       res.status(500).json({ message: 'Server error', error: error.toString() });
   }
 });
+app.get('/request-food-email',logger, verifyToken,async (req,res)=>{
+  const email=req.query.email;
+  // console.log('inside request api', req.cookies);
+  if(email!==req.decoded.email){
+    return res.status(403).send({message:'forbidden access'});
+  }
+
+  const query={
+    
+    userEmail:email
+  }
+  const result=await foodRequestCollection.find(query).toArray();
+  console.log(result);
+  res.send(result);
+
+
+
+})
 
  
 
