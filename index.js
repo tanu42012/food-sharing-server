@@ -11,10 +11,10 @@ const port=process.env.PORT || 3000;
 // middleware
 
 app.use(cors(
-  {
-  origin:["https://food-sharing-web.web.app"],
-  credentials:true
-}
+//   {
+//   origin:["https://food-sharing-web.web.app"],
+//   credentials:true
+// }
  
   
 ));
@@ -101,57 +101,58 @@ async function run() {
 
 
 
-    app.get('/add-food',async(req,res)=>{
-      const {searchParams}=req.query;
-      console.log(searchParams);
-      let query={};
-      if(searchParams){
-        query={
-          foodName
-          :{$regex: searchParams, $options:"i"}};
+    // app.get('/add-food',async(req,res)=>{
+    //   const {searchParams}=req.query;
+    //   console.log(searchParams);
+    //   let query={};
+    //   if(searchParams){
+    //     query={
+    //       foodName
+    //       :{$regex: searchParams, $options:"i"}};
 
 
-      }
+    //   }
       
 
-        const cursor=foodCollection.find(query);
-        const result=await cursor.toArray();
-        res.send(result);
+    //     const cursor=foodCollection.find(query);
+    //     const result=await cursor.toArray();
+    //     res.send(result);
 
-    })
-    // app.get('/add-food', async (req, res) => {
-    //   try {
-    //     const { searchParams } = req.query;
-    //     console.log('Search Params:', searchParams);
+    // })
+    app.get('/add-food', async (req, res) => {
+      try {
+        const { searchParams } = req.query;
+        console.log('Search Params:', searchParams);
     
-    //     // Step 1: Get all requested food names
-    //     const requestedFoods = await foodRequestCollection.find().toArray();
-    //     const requestedFoodNames = requestedFoods.map(food => food.foodName);
+        // Step 1: Get all requested food names
+        const requestedFoods = await foodRequestCollection.find().toArray();
+        const requestedFoodNames = requestedFoods.map(food => food.foodName);
     
-    //     // Step 2: Build query to exclude requested foods
-    //     let query = {
-    //       foodName: { $nin: requestedFoodNames }
-    //     };
+        // Step 2: Build query to exclude requested foods
+        let query = {
+          foodName: { $nin: requestedFoodNames }
+        };
     
-    //     // Step 3: Add search filtering if present
-    //     if (searchParams) {
-    //       query.foodName = {
-    //         $nin: requestedFoodNames,
-    //         $regex: searchParams,
-    //         $options: 'i'
-    //       };
-    //     }
+        // Step 3: Add search filtering if present
+        if (searchParams) {
+          query.foodName = {
+            $nin: requestedFoodNames,
+            $regex: searchParams,
+            $options: 'i'
+          };
+        }
     
-    //     // Step 4: Query unrequested foods
-    //     const cursor = foodCollection.find(query);
-    //     const result = await cursor.toArray();
+        // Step 4: Query unrequested foods
+        const cursor = foodCollection.find(query);
+        const result = await cursor.toArray();
     
-    //     res.status(200).send(result);
-    //   } catch (error) {
-    //     console.error('Error fetching unrequested foods:', error);
-    //     res.status(500).json({ message: 'Server error', error: error.toString() });
-    //   }
-    // });
+        res.status(200).send(result);
+      } catch (error) {
+        console.error('Error fetching unrequested foods:', error);
+        res.status(500).json({ message: 'Server error', error: error.toString() });
+      }
+    });
+   
 
 
    
@@ -244,7 +245,7 @@ app.get('/request-food-email',logger, verifyToken,async (req,res)=>{
 
     app.delete('/add-food/:id',async(req,res)=>{
       const id=req.params.id;
-      const query={_id: new ObjectId(id) }
+      const query={_id: new ObjectId(id) };
       const result= await foodCollection.deleteOne(query);
       res.send(result);
 
