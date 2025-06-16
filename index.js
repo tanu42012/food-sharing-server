@@ -92,7 +92,7 @@ async function run() {
 
 
 
-      res.send({success:true});
+      res.send({success:true})
         
       
 
